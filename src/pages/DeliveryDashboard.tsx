@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Navigation, Phone, MessageCircle, CheckCircle, Clock, Package, User, Bell } from 'lucide-react';
+import { MapPin, Navigation, Phone, CheckCircle, Clock, Package, User, Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DeliveryRequest } from '../types/auth';
 import NotificationCenter from '../components/Notifications/NotificationCenter';
 import useNotifications from '../hooks/useNotifications';
+import DeliveryMap from '../components/Map/DeliveryMap';
+import { LatLngTuple } from 'leaflet';
 
 interface DeliveryDashboardProps {
   user: any;
@@ -16,6 +18,9 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
   const [showCodeInput, setShowCodeInput] = useState(false);
   const [deliveryStatus, setDeliveryStatus] = useState<'available' | 'accepted' | 'in_progress' | 'delivered'>('available');
   const [showNotifications, setShowNotifications] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState<LatLngTuple>([-14.8607, -40.8334]);
+  const [routeProgress, setRouteProgress] = useState(0);
+  const [isNavigating, setIsNavigating] = useState(false);
   
   // Hook de notificações
   const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotifications({
@@ -67,22 +72,7 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
       }
     ];
 
-    const mockNotifications = [
-      {
-        id: '1',
-        title: 'Nova entrega disponível',
-        message: 'Entrega de R$ 18,75 - 12.5km',
-        time: '2 min atrás',
-        type: 'delivery'
-      },
-      {
-        id: '2',
-        title: 'Entrega concluída',
-        message: 'Pagamento de R$ 15,40 processado',
-        time: '1h atrás',
-        type: 'payment'
-      }
-    ];
+
 
     setAvailableDeliveries(mockDeliveries);
   }, []);
@@ -95,7 +85,39 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
 
   const startDelivery = () => {
     setDeliveryStatus('in_progress');
+    setIsNavigating(true);
+    // Simular progresso da rota
+    const progressInterval = setInterval(() => {
+      setRouteProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(progressInterval);
+          return 100;
+        }
+        return prev + 2;
+      });
+    }, 1000);
   };
+
+  const navigateToPoint = (point: any) => {
+    setIsNavigating(true);
+    setRouteProgress(0);
+    // Simular navegação até o ponto
+    console.log('Navegando para:', point.address);
+  };
+
+  // Simular atualização de localização (em uma app real viria do GPS)
+  useEffect(() => {
+    if (isNavigating) {
+      const locationInterval = setInterval(() => {
+        setCurrentLocation(prev => [
+          prev[0] + (Math.random() - 0.5) * 0.001,
+          prev[1] + (Math.random() - 0.5) * 0.001
+        ]);
+      }, 3000);
+
+      return () => clearInterval(locationInterval);
+    }
+  }, [isNavigating]);
 
   const verifyCode = () => {
     // Simular verificação do código
@@ -118,6 +140,46 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
       style: 'currency',
       currency: 'BRL'
     }).format(price);
+  };
+
+  // Gerar pontos do mapa baseados no pedido ativo
+  const getDeliveryPoints = (): Array<{
+    id: string;
+    type: 'pickup' | 'delivery' | 'current';
+    coordinates: LatLngTuple;
+    address: string;
+    customerName?: string;
+    status: 'pending' | 'completed' | 'current';
+    estimatedTime?: string;
+    items?: Array<{
+      name: string;
+      quantity: number;
+    }>;
+  }> => {
+    if (!activeDelivery) return [];
+    
+    const pickupStatus: 'pending' | 'completed' = deliveryStatus === 'available' ? 'pending' : 'completed';
+    const deliveryStatus_: 'pending' | 'completed' = deliveryStatus === 'delivered' ? 'completed' : 'pending';
+    
+    return [
+      {
+        id: 'pickup',
+        type: 'pickup' as const,
+        coordinates: [-14.8647, -40.8384] as LatLngTuple, // CEASA Vitória da Conquista
+        address: activeDelivery.pickupAddress,
+        status: pickupStatus
+      },
+      {
+        id: 'delivery',
+        type: 'delivery' as const,
+        coordinates: [-14.8567, -40.8284] as LatLngTuple, // Coordenadas de entrega simuladas
+        address: activeDelivery.customerAddress,
+        customerName: activeDelivery.customerName,
+        status: deliveryStatus_,
+        estimatedTime: `${activeDelivery.estimatedTime} min`,
+        items: activeDelivery.items
+      }
+    ];
   };
 
   return (
@@ -270,22 +332,16 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
                 <p className="text-gray-600 text-sm">Dirija-se ao local de retirada para iniciar a entrega.</p>
               </div>
 
-              {/* Mapa Simulado */}
+              {/* Mapa Real */}
               <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                <div className="aspect-square bg-gradient-to-br from-green-100 to-emerald-100 relative flex items-center justify-center">
-                  <div className="absolute inset-4 border-2 border-dashed border-gray-300 rounded-lg"></div>
-                  <div className="text-center">
-                    <MapPin className="text-emerald-600 mx-auto mb-2" size={48} />
-                    <p className="text-gray-600 text-sm">Mapa da Rota</p>
-                    <p className="text-gray-500 text-xs mt-1">Retirada → Entrega</p>
-                  </div>
-                  
-                  {/* Pontos no mapa */}
-                  <div className="absolute top-6 left-6 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
-                  <div className="absolute bottom-6 right-6 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white"></div>
-                  
-                  {/* Linha da rota */}
-                  <div className="absolute top-10 left-10 w-32 h-0.5 bg-gradient-to-r from-green-500 to-emerald-500 transform rotate-45 origin-left"></div>
+                <div className="h-80">
+                  <DeliveryMap
+                    deliveryPoints={getDeliveryPoints()}
+                    currentLocation={currentLocation}
+                    onNavigateToPoint={navigateToPoint}
+                    routeProgress={routeProgress}
+                    isNavigating={isNavigating}
+                  />
                 </div>
               </div>
 
@@ -308,17 +364,26 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <button
-                  onClick={() => window.open(`tel:${activeDelivery.customerPhone}`)}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl transition-all duration-300"
-                >
-                  <Phone size={20} />
-                  Ligar
-                </button>
+              <div className="space-y-3">
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => window.open(`tel:${activeDelivery.customerPhone}`)}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl transition-all duration-300"
+                  >
+                    <Phone size={20} />
+                    Ligar
+                  </button>
+                  <button
+                    onClick={navigateToPoint}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300"
+                  >
+                    <Navigation size={20} />
+                    Navegar
+                  </button>
+                </div>
                 <button
                   onClick={startDelivery}
-                  className="flex-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3 rounded-xl transition-all duration-300 hover:shadow-lg"
+                  className="w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3 rounded-xl transition-all duration-300 hover:shadow-lg"
                 >
                   Iniciar Entrega
                 </button>
@@ -346,19 +411,14 @@ const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({ user }) => {
 
               {/* Mapa com Progresso */}
               <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                <div className="aspect-square bg-gradient-to-br from-blue-100 to-emerald-100 relative flex items-center justify-center">
-                  <div className="absolute inset-4 border-2 border-dashed border-gray-300 rounded-lg"></div>
-                  <div className="text-center">
-                    <Navigation className="text-blue-600 mx-auto mb-2 animate-pulse" size={48} />
-                    <p className="text-gray-600 text-sm">Navegando</p>
-                    <p className="text-gray-500 text-xs mt-1">Chegando ao destino</p>
-                  </div>
-                  
-                  {/* Posição atual */}
-                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-6 h-6 bg-blue-500 rounded-full border-4 border-white animate-pulse"></div>
-                  
-                  {/* Destino */}
-                  <div className="absolute bottom-6 right-6 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white"></div>
+                <div className="h-80">
+                  <DeliveryMap
+                    deliveryPoints={getDeliveryPoints()}
+                    currentLocation={currentLocation}
+                    onNavigateToPoint={navigateToPoint}
+                    routeProgress={routeProgress}
+                    isNavigating={isNavigating}
+                  />
                 </div>
               </div>
 

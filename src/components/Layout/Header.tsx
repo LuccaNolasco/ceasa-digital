@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, ShoppingCart, Menu, X, MapPin, Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ClientProfileModal from '../Profile/ClientProfileModal';
+import NotificationCenter from '../Notifications/NotificationCenter';
+import useNotifications from '../../hooks/useNotifications';
 // import Logo from './Logo';
 
 interface User {
@@ -30,6 +33,46 @@ const Header: React.FC<HeaderProps> = ({
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notificationButtonPosition, setNotificationButtonPosition] = useState({ top: 0, right: 0 });
+  
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Hook de notificações - só usa se user estiver logado
+  const notificationsData = useNotifications({
+    userId: user?.id || 'guest',
+    userType: 'cliente'
+  });
+
+  // Fechar notificações ao clicar fora e atualizar posição no resize
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (showNotifications && buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        setNotificationButtonPosition({
+          top: rect.bottom + 8,
+          right: window.innerWidth - rect.right
+        });
+      }
+    };
+
+    if (showNotifications) {
+      document.addEventListener('mousedown', handleClickOutside);
+      window.addEventListener('resize', handleResize);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [showNotifications]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,15 +87,26 @@ const Header: React.FC<HeaderProps> = ({
     setIsUserMenuOpen(!isUserMenuOpen);
   };
 
+  const toggleNotifications = () => {
+    if (!showNotifications && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setNotificationButtonPosition({
+        top: rect.bottom + 8,
+        right: window.innerWidth - rect.right
+      });
+    }
+    setShowNotifications(!showNotifications);
+  };
+
   return (
-    <header className="bg-white shadow-lg sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="bg-white shadow-lg sticky top-0 z-[100]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         {/* Linha superior - Informações e localização */}
         <div className="hidden md:flex items-center justify-between py-2 text-sm text-gray-600 border-b border-gray-100">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-1">
               <MapPin size={16} className="text-primary-500" />
-              <span>Entregamos em toda a região metropolitana</span>
+              <span>Entregamos para toda região de Vitória da Conquista Bahia</span>
             </div>
             <span>•</span>
             <span>Produtos frescos direto do CEASA</span>
@@ -107,16 +161,30 @@ const Header: React.FC<HeaderProps> = ({
           {/* Ações do usuário */}
           <div className="flex items-center gap-4">
             {/* Notificações */}
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="hidden md:flex p-3 text-gray-600 hover:text-primary-500 transition-colors relative"
-            >
-              <Bell size={24} />
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                3
-              </span>
-            </motion.button>
+            {user && (
+              <div className="relative" ref={notificationsRef}>
+                <motion.button
+                  ref={buttonRef}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={toggleNotifications}
+                  className="flex p-3 text-gray-600 hover:text-primary-500 transition-colors relative"
+                >
+                  <Bell size={24} />
+                  {notificationsData.unreadCount > 0 && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold"
+                    >
+                      {notificationsData.unreadCount}
+                    </motion.span>
+                  )}
+                </motion.button>
+
+
+              </div>
+            )}
 
             {/* Carrinho */}
             <motion.button
@@ -263,9 +331,7 @@ const Header: React.FC<HeaderProps> = ({
                 <button className="w-full text-left p-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
                   Endereços
                 </button>
-                <button className="w-full text-left p-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                  Notificações
-                </button>
+
                 <button 
                   onClick={onLogout}
                   className="w-full text-left p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -288,6 +354,46 @@ const Header: React.FC<HeaderProps> = ({
            // Aqui você implementaria a lógica para salvar os dados
          }}
        />
+
+      {/* Portal para Notificações */}
+      {showNotifications && createPortal(
+        <AnimatePresence>
+          <>
+            {/* Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/20 z-[9998]"
+              onClick={() => setShowNotifications(false)}
+            />
+            
+            {/* Dropdown de Notificações */}
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className="fixed w-96 max-w-[calc(100vw-2rem)] z-[9999] shadow-2xl"
+              style={{ 
+                top: notificationButtonPosition.top,
+                right: notificationButtonPosition.right,
+                transformOrigin: 'top right',
+                maxHeight: 'calc(100vh - 120px)'
+              }}
+            >
+              <NotificationCenter
+                notifications={notificationsData.notifications}
+                onMarkAsRead={notificationsData.markAsRead}
+                onMarkAllAsRead={notificationsData.markAllAsRead}
+                onDelete={notificationsData.deleteNotification}
+                userType="cliente"
+              />
+            </motion.div>
+          </>
+        </AnimatePresence>,
+        document.body
+      )}
     </header>
   );
 };

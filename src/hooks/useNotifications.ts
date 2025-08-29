@@ -29,32 +29,33 @@ const useNotifications = ({ userId, userType }: UseNotificationsProps): UseNotif
         return [
           {
             id: `${userId}-1`,
-            type: 'order_update',
-            title: 'Pedido confirmado',
-            message: 'Seu pedido #ORD-001 foi confirmado e está sendo preparado',
-            timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000), // 2 horas atrás
+            type: 'general',
+            title: '🎉 Promoção Especial - 20% OFF',
+            message: 'Aproveite 20% de desconto em todos os produtos orgânicos! Válido até domingo.',
+            timestamp: new Date(now.getTime() - 30 * 60 * 1000), // 30 min atrás
             read: false,
             userId: userId,
-            data: { orderId: 'ORD-001' }
+            data: { discount: 20, category: 'orgânicos' }
           },
           {
             id: `${userId}-2`,
             type: 'delivery_request',
-            title: 'Entregador a caminho',
-            message: 'Pedro está a caminho com seu pedido. Tempo estimado: 15 min',
-            timestamp: new Date(now.getTime() - 30 * 60 * 1000), // 30 min atrás
+            title: '🚚 Frete Grátis Disponível!',
+            message: 'Você ganhou um cupom de frete grátis! Use o código FRETEGRATIS em sua próxima compra.',
+            timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000), // 2 horas atrás
             read: false,
             userId: userId,
-            data: { deliveryId: 'DEL-001', estimatedTime: 15 }
+            data: { couponCode: 'FRETEGRATIS' }
           },
           {
             id: `${userId}-3`,
             type: 'general',
-            title: 'Novos produtos disponíveis',
-            message: 'Confira os novos produtos orgânicos da Fazenda São João',
-            timestamp: new Date(now.getTime() - 24 * 60 * 60 * 1000), // 1 dia atrás
+            title: '🥕 Novos Produtos Chegaram!',
+            message: 'Acabaram de chegar produtos fresquinhos da Fazenda Orgânica São José. Confira!',
+            timestamp: new Date(now.getTime() - 4 * 60 * 60 * 1000), // 4 horas atrás
             read: true,
-            userId: userId
+            userId: userId,
+            data: { farmName: 'Fazenda Orgânica São José' }
           }
         ];
 

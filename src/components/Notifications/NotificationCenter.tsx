@@ -68,7 +68,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const buttonClass = 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-300';
 
   return (
-    <div className={`rounded-xl shadow-lg ${bgClass} overflow-hidden`}>
+    <div className={`rounded-xl shadow-lg ${bgClass} overflow-hidden border border-gray-100`}>
       {/* Header */}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between mb-3">

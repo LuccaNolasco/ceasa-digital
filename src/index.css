@@ -16,6 +16,37 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Leaflet Map Styles */
+.leaflet-container {
+  background: #f8fafc;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+.leaflet-popup-tip {
+  background: white;
+}
+
+.leaflet-control-zoom {
+  border-radius: 8px;
+  border: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.leaflet-control-zoom a {
+  border-radius: 4px;
+  border: none;
+  color: #374151;
+  font-weight: bold;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #f3f4f6;
+}
+
 /* Componentes customizados */
 .btn-primary {
   background: linear-gradient(135deg, #FF5722 0%, #2B6CB0 100%);

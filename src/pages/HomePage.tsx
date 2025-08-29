@@ -128,7 +128,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, onLogout }) => {
               transition={{ duration: 0.8, delay: 0.2 }}
               className="text-xl md:text-2xl text-white/90 mb-8 max-w-3xl mx-auto"
             >
-              Direto do CEASA para sua mesa. Qualidade garantida e entrega rápida em toda a região.
+              Direto do CEASA para sua mesa. Entregamos para toda região de Vitória da Conquista Bahia.
             </motion.p>
             
             {/* Benefícios */}
